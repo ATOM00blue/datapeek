@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`datapeek diff <a> <b>`** — new subcommand to compare two datasets and
+  surface schema changes (added / removed / dtype-changed columns) plus
+  per-column **distribution drift** measured with Population Stability Index
+  (PSI). Numeric drift bins on A's quantiles; categorical drift compares the
+  union of value frequencies. Standard PSI thresholds: `<0.10` stable,
+  `0.10–0.25` moderate, `>=0.25` major.
+- Diff produces the same output triad as the profile command: rich terminal
+  summary, single-file no-JS HTML report (`--output`), and JSON
+  (`--json [PATH]`) for automation.
+- New CI gate: `--fail-on-drift` (with `--fail-level minor|moderate|major`,
+  default `moderate`) returns a non-zero exit code if drift or schema changes
+  are detected; schema changes always block regardless of severity threshold.
+
 ### Security
 - Hardened SVG chart helpers: color arguments are now validated against an
   allowlist of well-formed color shapes before being interpolated into SVG

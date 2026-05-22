@@ -39,6 +39,7 @@ The lightweight terminal tools (`skimpy`) don't produce something you can share.
 | Large-file sampling | ✅ `--sample` | ⚠️ | ❌ |
 | JSON output for CI | ✅ `--json` | ⚠️ | ❌ |
 | CI gate (`--fail-on-issues`) | ✅ | ❌ | ❌ |
+| Schema + distribution drift diff | ✅ `datapeek diff` | ❌ | ❌ |
 | Core dependencies | 2 (`pandas`, `rich`) | 20+ | few |
 
 The HTML report is **a single file with inline SVG charts** — typically tens of KB. It opens
@@ -70,6 +71,7 @@ pipx install "datapeek[parquet]"
 
 ```bash
 datapeek <file> [options]
+datapeek diff <a> <b> [options]
 ```
 
 ```console
@@ -77,6 +79,8 @@ $ datapeek data.csv
 $ datapeek big.parquet --sample 50000 --open
 $ datapeek events.jsonl --json profile.json --no-html
 $ datapeek data.csv --fail-on-issues        # non-zero exit if issues found (great for CI)
+$ datapeek diff old.csv new.csv             # schema + distribution drift between two files
+$ datapeek diff old.csv new.csv --fail-on-drift   # CI gate on data drift
 ```
 
 ### Options
@@ -133,6 +137,53 @@ A self-contained file with an overview, a color-coded alerts panel, and a card p
 ![datapeek HTML report](docs/sample_report.png)
 
 > Generate one yourself: `datapeek your.csv --open`
+
+---
+
+## Comparing two datasets — `datapeek diff`
+
+Run `datapeek diff old.csv new.csv` to compare a baseline dataset to a candidate
+and surface what changed: added/removed columns, dtype changes, row-count
+delta, and **per-column distribution drift** measured by Population Stability
+Index (PSI). The output is the same triad as the profile command: a rich
+terminal summary, an optional self-contained HTML report, and JSON for
+automation.
+
+```console
+$ datapeek diff baseline.parquet candidate.parquet
+
+╭─ datapeek diff ─────────────────────────────────╮
+│ A  baseline.parquet                             │
+│ B  candidate.parquet                            │
+│                                                 │
+│ rows:    100,000  ->  120,000   (+20,000 (+20%))│
+│ columns: 12  ->  13                             │
+│ schema:  +1 added, -0 removed, 1 dtype change   │
+│ drift:   major 1  moderate 2  minor 1  stable 8 │
+╰─────────────────────────────────────────────────╯
+```
+
+PSI thresholds follow the data-monitoring convention: `< 0.10` stable, `0.10–0.25`
+moderate drift, `>= 0.25` major drift. Use `--fail-on-drift` (with optional
+`--fail-level minor|moderate|major`) to gate a CI pipeline on data drift —
+schema changes always block.
+
+```bash
+# Compare a PR's data update to the merged baseline; fail CI on drift.
+datapeek diff main/data.csv pr/data.csv --no-html --fail-on-drift
+```
+
+### Diff options
+
+| Option | Description |
+|---|---|
+| `-o, --output PATH` | HTML diff report path (default: `<b>.datapeek.diff.html`) |
+| `--no-html` | Skip the HTML report |
+| `--json [PATH]` | Write the diff as JSON to `PATH`, or stdout if omitted |
+| `--bins N` | Number of buckets for numeric PSI (default: 10) |
+| `--fail-on-drift` | Exit non-zero if drift or schema changes are detected |
+| `--fail-level` | Minimum drift severity that blocks: `minor`, `moderate`, `major` (default: `moderate`) |
+| `-s, --sample N` / `--head N` | Sample/head both inputs (for very large files) |
 
 ---
 
