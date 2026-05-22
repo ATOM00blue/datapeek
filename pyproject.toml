@@ -1,0 +1,85 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "datapeek"
+version = "0.1.0"
+description = "One command to profile any CSV, Parquet, or JSON dataset: types, nulls, distributions, outliers, and a shareable HTML report."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "ATOM00blue" }]
+keywords = [
+    "data-quality",
+    "data-profiling",
+    "profiling",
+    "pandas",
+    "cli",
+    "data-engineering",
+    "eda",
+    "csv",
+    "parquet",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "pandas>=1.5",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+parquet = ["pyarrow>=10.0"]
+all = ["pyarrow>=10.0"]
+dev = [
+    "pytest>=7.0",
+    "pyarrow>=10.0",
+    "ruff>=0.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/ATOM00blue/datapeek"
+Repository = "https://github.com/ATOM00blue/datapeek"
+Issues = "https://github.com/ATOM00blue/datapeek/issues"
+Changelog = "https://github.com/ATOM00blue/datapeek/blob/main/CHANGELOG.md"
+
+[project.scripts]
+datapeek = "datapeek.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/datapeek"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "C4"]
+ignore = ["E501"]
