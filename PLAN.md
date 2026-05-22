@@ -32,12 +32,17 @@ with first-class large-file handling via sampling.
 - **Zero-JS HTML**: inline SVG, single file, opens offline, ~tens of KB.
 - **JSON output** (`--json`) for piping into CI / automation.
 - **Exit codes** for CI gating (`--fail-on-issues` returns non-zero if alerts found).
+- **`datapeek diff <a> <b>`**: schema diff (added / removed / dtype changes) plus
+  per-column distribution drift via Population Stability Index (PSI). Same
+  terminal/HTML/JSON output triad as the profile command, with `--fail-on-drift`
+  for CI gating on data updates.
 
 ## CLI design
 ```
 datapeek <file> [options]
+datapeek diff <a> <b> [options]
 
-Options:
+Profile options:
   -o, --output PATH      Write HTML report to PATH (default: <file>.datapeek.html)
       --no-html          Skip HTML report (terminal only)
       --json [PATH]      Emit JSON profile to PATH or stdout
@@ -51,6 +56,14 @@ Options:
   -q, --quiet            Suppress terminal summary
   -v, --version
   -h, --help
+
+Diff options:
+  -o, --output PATH      HTML diff report (default: <b>.datapeek.diff.html)
+      --no-html          Skip the HTML report
+      --json [PATH]      Emit JSON diff to PATH or stdout
+      --bins N           Numeric PSI bin count (default 10)
+      --fail-on-drift    Exit non-zero on drift or schema changes
+      --fail-level       Minimum drift severity (minor|moderate|major)
 ```
 
 ## Architecture / file layout
@@ -58,19 +71,24 @@ Options:
 src/datapeek/
   __init__.py        # version
   __main__.py        # python -m datapeek
-  cli.py             # argparse, orchestration
+  cli.py             # argparse, orchestration, diff subcommand dispatch
   io.py              # loaders (csv/parquet/json/jsonl), sampling, sniffing
   profiler.py        # core: ColumnProfile, DatasetProfile dataclasses + compute
   quality.py         # data-quality alert detection
   terminal.py        # rich terminal rendering
   report.py          # self-contained HTML (inline SVG charts)
   svg.py             # tiny SVG chart helpers (histogram, bars, sparkline)
+  diff.py            # schema + distribution drift engine (PSI)
+  diff_terminal.py   # rich terminal rendering for diffs
+  diff_report.py     # self-contained HTML diff report
 tests/
   conftest.py        # fixture dataset generators
   test_io.py
   test_profiler.py
   test_quality.py
   test_report.py
+  test_security.py
+  test_diff.py
   test_cli.py
 ```
 
