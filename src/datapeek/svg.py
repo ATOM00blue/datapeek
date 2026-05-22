@@ -7,7 +7,37 @@ an HTML document. Colors are passed in so the report can theme them.
 from __future__ import annotations
 
 import html
+import re
 from collections.abc import Sequence
+
+# Colors are interpolated into SVG attributes (e.g. fill="..."), which is an
+# unescaped context. Today every caller passes a hard-coded theme constant, but
+# we validate defensively so a future data-derived color can never break out of
+# the attribute and inject markup. Anything that is not a recognized color shape
+# falls back to a safe default.
+_HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
+_RGB_COLOR_RE = re.compile(r"^rgba?\(\s*[\d.,%\s]+\)$")
+_NAMED_COLORS = frozenset(
+    {
+        "black", "white", "red", "green", "blue", "gray", "grey", "orange",
+        "yellow", "purple", "cyan", "magenta", "transparent", "none",
+        "currentColor",
+    }
+)
+_DEFAULT_COLOR = "#000000"
+
+
+def _safe_color(value: str, *, default: str = _DEFAULT_COLOR) -> str:
+    """Return ``value`` only if it is a well-formed color, else ``default``.
+
+    Prevents attribute-injection if a color argument ever carries untrusted data.
+    """
+    if not isinstance(value, str):
+        return default
+    v = value.strip()
+    if _HEX_COLOR_RE.match(v) or v in _NAMED_COLORS or _RGB_COLOR_RE.match(v):
+        return v
+    return default
 
 
 def _fmt(n: float) -> str:
@@ -38,6 +68,8 @@ def histogram_svg(
     """Render a numeric histogram as an inline SVG bar chart."""
     if not counts:
         return _empty_svg(width, height, "no data")
+    bar = _safe_color(bar)
+    axis = _safe_color(axis)
     n = len(counts)
     pad_b = 16
     pad_t = 4
@@ -76,6 +108,9 @@ def hbar_svg(
     """Render a horizontal bar chart of (label, count) pairs."""
     if not items:
         return _empty_svg(width, 24, "no data")
+    bar = _safe_color(bar)
+    text = _safe_color(text)
+    track = _safe_color(track)
     height = row_h * len(items) + 4
     cmax = max((c for _, c in items), default=1) or 1
     label_w = 110
@@ -108,6 +143,8 @@ def ratio_bar_svg(
     track: str = "#e8edf5",
 ) -> str:
     """A small filled progress bar representing a 0-100 percentage."""
+    fill = _safe_color(fill)
+    track = _safe_color(track)
     pct = max(0.0, min(100.0, pct))
     w = (pct / 100.0) * width
     body = (

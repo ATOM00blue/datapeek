@@ -208,8 +208,11 @@ snapshot or a CI gate; reach for ydata-profiling for deep one-off EDA.
 No. Everything (CSS + SVG charts) is inlined in the single `.html` file. It works offline.
 
 **My file has millions of rows.**
-Use `--sample N` for a representative random sample, or `--head N` to read only the first
-N rows. The report clearly marks that statistics are based on a sample.
+Use `--head N` to read only the first N rows — this bounds peak memory because the rest of
+the file is never loaded. Use `--sample N` for a representative random sample: it draws a
+uniform sample for trustworthy statistics, but (by nature of random sampling) still reads
+the full file, so reach for `--head` when memory is the constraint. The report clearly
+marks when statistics are based on a sample.
 
 **Parquet says it needs pyarrow.**
 Install the extra: `pip install "datapeek[parquet]"`.

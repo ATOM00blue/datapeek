@@ -140,7 +140,10 @@ def load(
 
     sampled = False
     sample_size = None
-    if sample is not None and len(df) > sample:
+    # A non-positive sample size is meaningless; ignore it rather than letting
+    # pandas raise a bare ValueError. The CLI validates this up front, but the
+    # library API must be safe too.
+    if sample is not None and sample > 0 and len(df) > sample:
         df = df.sample(n=sample, random_state=seed).reset_index(drop=True)
         sampled = True
         sample_size = sample

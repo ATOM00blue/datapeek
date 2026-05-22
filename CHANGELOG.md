@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Hardened SVG chart helpers: color arguments are now validated against an
+  allowlist of well-formed color shapes before being interpolated into SVG
+  attributes, so a (future) data-derived color can never break out of an
+  attribute and inject markup. Defense-in-depth — the report's data sinks
+  (column names, values, alerts, datetime bounds) were already HTML-escaped.
+- Added a dedicated XSS regression suite (`tests/test_security.py`) that renders
+  reports from datasets full of `<script>`, `</style>`/`</script>` breakout, and
+  attribute-breakout payloads — at both the string and on-disk-file level — and
+  asserts the output contains no live script or tags.
+
+### Fixed
+- A negative `--sample` value no longer crashes with an uncaught traceback; the
+  CLI now validates `--sample`, `--head`, and `--top` (must be positive) and
+  `--delimiter` (must be a single character), emitting a clear error and exit
+  code 2. The `load()` library API also ignores a non-positive sample size.
+
+### Changed
+- Clarified `--sample` vs `--head` in the help text and README: `--head N`
+  bounds peak memory (the rest of the file is never read), while `--sample N`
+  draws a uniform random sample for representative statistics and still reads
+  the full file.
+
 ## [0.1.0] - 2026-05-22
 
 Initial release.

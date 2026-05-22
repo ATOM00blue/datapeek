@@ -43,11 +43,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "-s", "--sample", type=int, metavar="N",
-        help="Profile a random sample of N rows (good for very large files).",
+        help="Profile a random sample of N rows for representative stats "
+        "(reads the whole file; use --head to bound memory).",
     )
     parser.add_argument(
         "--head", type=int, metavar="N",
-        help="Read only the first N rows (cheap; skips the rest of the file).",
+        help="Read only the first N rows (cheap; bounds memory on huge files).",
     )
     parser.add_argument("--delimiter", metavar="CHAR", help="Override the CSV/TSV delimiter.")
     parser.add_argument(
@@ -125,6 +126,21 @@ def run(argv: Sequence[str] | None = None) -> int:
 
     if not args.file:
         parser.print_help()
+        return 2
+
+    # Validate numeric/option arguments before doing any work so users get a
+    # clear message instead of a pandas/numpy traceback leaking internals.
+    if args.sample is not None and args.sample <= 0:
+        err.print("[bold red]error:[/bold red] --sample must be a positive integer")
+        return 2
+    if args.head is not None and args.head <= 0:
+        err.print("[bold red]error:[/bold red] --head must be a positive integer")
+        return 2
+    if args.top <= 0:
+        err.print("[bold red]error:[/bold red] --top must be a positive integer")
+        return 2
+    if args.delimiter is not None and len(args.delimiter) != 1:
+        err.print("[bold red]error:[/bold red] --delimiter must be a single character")
         return 2
 
     try:
